@@ -39,3 +39,13 @@ brew install drewburchfield/tap/churnpaths
 ```
 
 Built from [drewburchfield/churnpaths](https://github.com/drewburchfield/churnpaths), a fork of [phillco/churnpaths](https://github.com/phillco/churnpaths).
+
+### peerpanel
+
+Run a braintrust consult from one command: one brief, several AI CLIs (agy, Codex, Cursor or Grok, OpenCode, Claude) in parallel, and a named result for every seat. The braintrust Claude Code plugin ships its own copy; this formula is for other hosts and your terminal. A scheduled workflow points the formula at each new braintrust release tag.
+
+```bash
+brew install drewburchfield/tap/peerpanel
+```
+
+See [drewburchfield/braintrust](https://github.com/drewburchfield/braintrust) for details.
