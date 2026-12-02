@@ -35,7 +35,10 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           url="https://github.com/drewburchfield/braintrust/archive/refs/tags/${TAG}.tar.gz"
-          sha="$(curl -fsSL "$url" | sha256sum | cut -d' ' -f1)"
+          # Download first, so a failed fetch stops the job instead of hashing an empty body.
+          curl -fsSL --retry 3 -o peerpanel.tar.gz "$url"
+          sha="$(sha256sum peerpanel.tar.gz | cut -d' ' -f1)"
+          rm -f peerpanel.tar.gz
           sed -i -E \
             -e "s|^(  url \").*(\")$|\1${url}\2|" \
             -e "s|^(  sha256 \")[0-9a-f]{64}(\")$|\1${sha}\2|" \
