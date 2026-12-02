@@ -1,0 +1,47 @@
+name: Bump peerpanel
+
+# peerpanel ships inside the braintrust plugin. When braintrust pushes a new v<version> tag,
+# point Formula/peerpanel.rb at it. Polls the public repo, so no cross-repo token is needed.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bump-peerpanel
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find the newest braintrust tag
+        id: tag
+        run: |
+          tag="$(git ls-remote --tags --refs https://github.com/drewburchfield/braintrust.git 'v*' \
+            | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
+          [ -n "$tag" ] || { echo "no release tag found"; exit 1; }
+          current="$(sed -n 's|.*/archive/refs/tags/\(v[0-9.]*\)\.tar\.gz".*|\1|p' Formula/peerpanel.rb)"
+          echo "latest=$tag current=$current"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+      - name: Update the formula
+        if: steps.tag.outputs.tag != steps.tag.outputs.current
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          url="https://github.com/drewburchfield/braintrust/archive/refs/tags/${TAG}.tar.gz"
+          sha="$(curl -fsSL "$url" | sha256sum | cut -d' ' -f1)"
+          sed -i -E \
+            -e "s|^(  url \").*(\")$|\1${url}\2|" \
+            -e "s|^(  sha256 \")[0-9a-f]{64}(\")$|\1${sha}\2|" \
+            Formula/peerpanel.rb
+          grep -q "$url" Formula/peerpanel.rb && grep -q "$sha" Formula/peerpanel.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "peerpanel ${TAG#v}: follow braintrust ${TAG}"
+          git push
